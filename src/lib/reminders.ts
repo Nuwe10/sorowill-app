@@ -36,6 +36,7 @@ export interface ReminderRegistrationResult {
 export interface ReminderDispatchResult {
   sent: number;
   skipped: number;
+  unconfigured: number;
   errors: string[];
 }
 
@@ -125,7 +126,7 @@ export async function registerReminderSubscription({
 
 export async function dispatchReminderEmails(): Promise<ReminderDispatchResult> {
   const store = await readStore();
-  const sentCount = { sent: 0, skipped: 0 };
+  const sentCount = { sent: 0, skipped: 0, unconfigured: 0 };
   const errors: string[] = [];
 
   const subscriptions = Object.values(store.subscriptions);
@@ -166,12 +167,17 @@ export async function dispatchReminderEmails(): Promise<ReminderDispatchResult> 
         continue;
       }
 
-      await sendReminderEmail({
+      const dispatched = await sendReminderEmail({
         to: subscription.email,
         will,
         deadline,
         reminderKind,
       });
+
+      if (!dispatched) {
+        sentCount.unconfigured += 1;
+        continue;
+      }
 
       if (reminderKind === 'imminent') {
         historyEntry.imminentSentAt = new Date().toISOString();
@@ -188,7 +194,7 @@ export async function dispatchReminderEmails(): Promise<ReminderDispatchResult> 
     }
   }
 
-  return { sent: sentCount.sent, skipped: sentCount.skipped, errors };
+  return { sent: sentCount.sent, skipped: sentCount.skipped, unconfigured: sentCount.unconfigured, errors };
 }
 
 interface ReminderEmailPayload {
@@ -198,13 +204,13 @@ interface ReminderEmailPayload {
   reminderKind: ReminderKind;
 }
 
-async function sendReminderEmail({ to, will, deadline, reminderKind }: ReminderEmailPayload): Promise<void> {
+async function sendReminderEmail({ to, will, deadline, reminderKind }: ReminderEmailPayload): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
   const fromEmail = process.env.RESEND_FROM_EMAIL;
 
   if (!apiKey || !fromEmail) {
     console.info(`[reminders] Skipping email for ${to}; provider not configured.`);
-    return;
+    return false;
   }
 
   const subject =
@@ -234,4 +240,6 @@ async function sendReminderEmail({ to, will, deadline, reminderKind }: ReminderE
     const fallback = await response.text();
     throw new Error(`Resend request failed: ${response.status} ${fallback}`);
   }
+
+  return true;
 }
