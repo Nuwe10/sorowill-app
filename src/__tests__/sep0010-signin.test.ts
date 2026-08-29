@@ -88,7 +88,7 @@ describe('SEP-0010 Sign-in Flow (Issue #26)', () => {
 
   describe('Session Token Validation', () => {
     it('should validate that the session token is a valid JWT', () => {
-      const mockJWT = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJHQ1FSUUhCRzY0UlhZWFBEBkdUKPD4SRNQ....'
+      const mockJWT = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJHQ1FSUUhCRzY0UlhZWFBENzNLUEQ0UlROUSJ9.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c'
 
       const isValidJWT = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*$/.test(mockJWT)
       expect(isValidJWT).toBe(true)
